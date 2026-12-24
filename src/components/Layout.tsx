@@ -71,7 +71,6 @@ export default function Layout() {
                         <span className="flex items-center gap-2 font-bold"><span aria-hidden>{c.emoji}</span>{c.name}
                           <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-bold text-violet-700 dark:bg-violet-900/50 dark:text-violet-300">{gamesInCategory(c.slug).length}</span></span>
                         <span className="mt-1 block text-xs opacity-60">{c.description}</span>
-                        <span className="mt-1 block text-xs font-medium text-violet-600 dark:text-violet-400">{gamesInCategory(c.slug).map((g) => g.name).join(' · ')}</span>
                       </Link>
                     ))}
                     <Link to="/#games" className="rounded-xl bg-gradient-to-br from-pink-500 to-violet-600 p-3 font-bold text-white" role="menuitem">

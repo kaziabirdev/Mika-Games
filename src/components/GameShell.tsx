@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, ChevronRight, Heart, Keyboard, Loader2, Maximize, Share2, Star } from 'lucide-react';
+import { Check, ChevronRight, Heart, Keyboard, Loader2, Maximize, Minimize, Share2, Star } from 'lucide-react';
 import { categoryBySlug, gamesInCategory, type GameMeta } from '../registry/games';
 import { getRating, recordRecent, setRating, useFavorites } from '../lib/game';
 
@@ -46,7 +46,17 @@ export default function GameShell({ game }: { game: GameMeta }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const [rating, setRatingState] = useState(() => getRating(game.slug));
   const [copied, setCopied] = useState(false);
+  const [fs, setFs] = useState(false);
   useEffect(() => { recordRecent(game.slug); setRatingState(getRating(game.slug)); }, [game.slug]);
+  useEffect(() => {
+    const h = () => setFs(document.fullscreenElement === panelRef.current);
+    document.addEventListener('fullscreenchange', h);
+    return () => document.removeEventListener('fullscreenchange', h);
+  }, []);
+  const toggleFs = () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else panelRef.current?.requestFullscreen?.().catch(() => {});
+  };
   const share = async () => {
     const url = `https://kaziabirdev.github.io/Mika-Games/game/${game.slug}/`;
     try {
@@ -78,10 +88,16 @@ export default function GameShell({ game }: { game: GameMeta }) {
         </span>
         <span className="ml-auto flex gap-2">
           <button type="button" className="btn-secondary !px-4 !py-2" onClick={share}>{copied ? <Check size={15} /> : <Share2 size={15} />} {copied ? 'Link copied' : 'Share'}</button>
-          <button type="button" className="btn-secondary !px-4 !py-2" onClick={() => panelRef.current?.requestFullscreen?.().catch(() => {})}><Maximize size={15} /> Fullscreen</button>
+          <button type="button" className="btn-secondary !px-4 !py-2" onClick={toggleFs} aria-pressed={fs}>{fs ? <Minimize size={15} /> : <Maximize size={15} />} {fs ? 'Exit fullscreen' : 'Fullscreen'}</button>
         </span>
       </div>
-      <div className="panel mt-4 bg-white dark:bg-neutral-900" ref={panelRef}>
+      <div className="panel game-panel mt-4 bg-white dark:bg-neutral-900" ref={panelRef}>
+        {fs && (
+          <div className="mb-3 flex w-full items-center justify-between gap-2">
+            <span className="font-black">{game.emoji} {game.name}</span>
+            <button type="button" className="btn-secondary !px-4 !py-2" onClick={toggleFs}><Minimize size={15} /> Exit fullscreen</button>
+          </div>
+        )}
         <Suspense fallback={<div className="grid h-64 place-items-center"><Loader2 className="animate-spin text-violet-500" size={32} aria-label="Loading game" /></div>}>
           <Comp />
         </Suspense>
