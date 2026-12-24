@@ -1,0 +1,246 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Pause, Play, RotateCcw } from 'lucide-react';
+import { Hud } from '../components/GameShell';
+import { sfx, useHighScore, useKeys } from '../lib/game';
+
+// International draughts 10×10: 20 pieces each, men capture forwards and
+// backwards, flying kings, compulsory MAXIMUM capture, promotion only when a
+// man ends its move on the last rank.
+type Piece = 0 | 1 | 2 | 3 | 4; // 1/2 men (you/CPU), 3/4 kings
+type Board = Piece[];
+const N = 10;
+const owner = (p: Piece) => (p === 0 ? 0 : p % 2 === 1 ? 1 : 2);
+const isKing = (p: Piece) => p >= 3;
+const idx = (r: number, c: number) => r * N + c;
+const inside = (r: number, c: number) => r >= 0 && r < N && c >= 0 && c < N;
+const DIRS = [[-1, -1], [-1, 1], [1, -1], [1, 1]] as const;
+
+interface Move { from: number; path: number[]; captured: number[]; board: Board }
+
+function initial(): Board {
+  const b: Board = Array(N * N).fill(0);
+  for (let r = 0; r < 4; r++) for (let c = 0; c < N; c++) if ((r + c) % 2 === 1) b[idx(r, c)] = 2;
+  for (let r = 6; r < 10; r++) for (let c = 0; c < N; c++) if ((r + c) % 2 === 1) b[idx(r, c)] = 1;
+  return b;
+}
+
+// All capture sequences for one piece (DFS). Captured pieces are removed only
+// at the end of the sequence (international rule), so they block squares and
+// cannot be jumped twice.
+function capturesFrom(board: Board, pos: number, piece: Piece, captured: number[], path: number[], out: Move[]) {
+  const r = Math.floor(pos / N), c = pos % N;
+  let extended = false;
+  for (const [dr, dc] of DIRS) {
+    if (isKing(piece)) {
+      // fly until an enemy, then land on any empty square beyond it
+      let step = 1;
+      while (inside(r + dr * step, c + dc * step)) {
+        const sq = idx(r + dr * step, c + dc * step);
+        const p = board[sq];
+        if (p === 0) { step++; continue; }
+        if (owner(p) !== owner(piece) && !captured.includes(sq)) {
+          let land = step + 1;
+          while (inside(r + dr * land, c + dc * land) && board[idx(r + dr * land, c + dc * land)] === 0) {
+            extended = true;
+            const nb = [...board]; nb[pos] = 0; nb[idx(r + dr * land, c + dc * land)] = piece;
+            capturesFrom(nb, idx(r + dr * land, c + dc * land), piece, [...captured, sq], [...path, idx(r + dr * land, c + dc * land)], out);
+            land++;
+          }
+        }
+        break;
+      }
+    } else {
+      const mr = r + dr, mc = c + dc, lr = r + dr * 2, lc = c + dc * 2;
+      if (!inside(lr, lc)) continue;
+      const mid = idx(mr, mc), land = idx(lr, lc);
+      if (board[land] === 0 && owner(board[mid]) !== 0 && owner(board[mid]) !== owner(piece) && !captured.includes(mid)) {
+        extended = true;
+        const nb = [...board]; nb[pos] = 0; nb[land] = piece;
+        capturesFrom(nb, land, piece, [...captured, mid], [...path, land], out);
+      }
+    }
+  }
+  if (!extended && captured.length) {
+    const nb = [...board];
+    for (const sq of captured) nb[sq] = 0;
+    const end = path[path.length - 1];
+    // promotion only if the man ENDS on the far rank
+    if (!isKing(piece) && ((owner(piece) === 1 && Math.floor(end / N) === 0) || (owner(piece) === 2 && Math.floor(end / N) === 9))) {
+      nb[end] = (owner(piece) === 1 ? 3 : 4) as Piece;
+    }
+    out.push({ from: path[0], path: [...path], captured: [...captured], board: nb });
+  }
+}
+
+function legalMoves(board: Board, player: number): Move[] {
+  const caps: Move[] = [];
+  for (let i = 0; i < N * N; i++) if (owner(board[i]) === player) capturesFrom(board, i, board[i], [], [i], caps);
+  if (caps.length) {
+    const max = Math.max(...caps.map((m) => m.captured.length));
+    return caps.filter((m) => m.captured.length === max); // compulsory maximum capture
+  }
+  const moves: Move[] = [];
+  for (let i = 0; i < N * N; i++) {
+    const p = board[i]; if (owner(p) !== player) continue;
+    const r = Math.floor(i / N), c = i % N;
+    if (isKing(p)) {
+      for (const [dr, dc] of DIRS) {
+        let step = 1;
+        while (inside(r + dr * step, c + dc * step) && board[idx(r + dr * step, c + dc * step)] === 0) {
+          const nb = [...board]; nb[i] = 0; nb[idx(r + dr * step, c + dc * step)] = p;
+          moves.push({ from: i, path: [i, idx(r + dr * step, c + dc * step)], captured: [], board: nb });
+          step++;
+        }
+      }
+    } else {
+      const dr = player === 1 ? -1 : 1;
+      for (const dc of [-1, 1]) {
+        if (!inside(r + dr, c + dc)) continue;
+        const land = idx(r + dr, c + dc);
+        if (board[land] !== 0) continue;
+        const nb = [...board]; nb[i] = 0;
+        nb[land] = (r + dr === 0 || r + dr === 9) ? ((player === 1 ? 3 : 4) as Piece) : p;
+        moves.push({ from: i, path: [i, land], captured: [], board: nb });
+      }
+    }
+  }
+  return moves;
+}
+
+function evaluate(board: Board): number {
+  let s = 0;
+  for (let i = 0; i < N * N; i++) {
+    const p = board[i]; if (!p) continue;
+    const r = Math.floor(i / N);
+    const v = isKing(p) ? 300 : 100 + (owner(p) === 2 ? r * 4 : (9 - r) * 4);
+    s += owner(p) === 2 ? v : -v;
+  }
+  return s;
+}
+function search(board: Board, player: number, depth: number, alpha: number, beta: number): number {
+  const moves = legalMoves(board, player);
+  if (!moves.length) return player === 2 ? -100000 - depth : 100000 + depth;
+  if (depth === 0) return evaluate(board);
+  if (player === 2) {
+    let best = -Infinity;
+    for (const m of moves) { best = Math.max(best, search(m.board, 1, depth - 1, alpha, beta)); alpha = Math.max(alpha, best); if (beta <= alpha) break; }
+    return best;
+  }
+  let best = Infinity;
+  for (const m of moves) { best = Math.min(best, search(m.board, 2, depth - 1, alpha, beta)); beta = Math.min(beta, best); if (beta <= alpha) break; }
+  return best;
+}
+function cpuMove(board: Board, diff: number): Move | null {
+  const moves = legalMoves(board, 2);
+  if (!moves.length) return null;
+  if (diff === 0 && Math.random() < 0.45) return moves[Math.floor(Math.random() * moves.length)];
+  const depth = diff === 0 ? 2 : diff === 1 ? 4 : 6;
+  let best = -Infinity; let pick = moves[0];
+  for (const m of moves) {
+    const v = search(m.board, 1, depth - 1, -Infinity, Infinity) + Math.random() * 2;
+    if (v > best) { best = v; pick = m; }
+  }
+  return pick;
+}
+
+export default function InternationalDraughts() {
+  const [board, setBoard] = useState<Board>(initial);
+  const [turn, setTurn] = useState(1);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [stepPath, setStepPath] = useState<number[]>([]);
+  const [diff, setDiff] = useState(1);
+  const [twoPlayer, setTwoPlayer] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [cursor, setCursor] = useState(idx(6, 1));
+  const [message, setMessage] = useState('Your move. Captures are compulsory — and you must take the maximum number of pieces.');
+  const { best, submit } = useHighScore('international-draughts');
+
+  const moves = useMemo(() => legalMoves(board, turn), [board, turn]);
+  const winner = moves.length === 0 ? (turn === 1 ? 2 : 1) : 0;
+  const counts = useMemo(() => [board.filter((p) => owner(p) === 1).length, board.filter((p) => owner(p) === 2).length], [board]);
+  const score = Math.max(0, (20 - counts[1]) * 50 + (winner === 1 ? 500 : 0));
+
+  useEffect(() => { if (winner === 1) { submit(score); sfx.win(); } else if (winner === 2) sfx.over(); }, [winner]); // eslint-disable-line
+
+  const applyMove = (m: Move, who: number) => {
+    setBoard(m.board); setSelected(null); setStepPath([]);
+    setTurn(who === 1 ? 2 : 1);
+    if (m.captured.length) sfx.eat(); else sfx.click();
+    setMessage(m.captured.length ? `Captured ${m.captured.length} piece${m.captured.length > 1 ? 's' : ''}!` : 'Move played.');
+  };
+
+  useEffect(() => {
+    if (paused || twoPlayer || turn !== 2 || winner) return;
+    const t = setTimeout(() => { const m = cpuMove(board, diff); if (m) applyMove(m, 2); }, 650);
+    return () => clearTimeout(t);
+  }, [board, turn, paused, twoPlayer, diff, winner]); // eslint-disable-line
+
+  const humanTurn = !winner && !paused && (twoPlayer || turn === 1);
+  const clickSquare = (i: number) => {
+    setCursor(i);
+    if (!humanTurn) return;
+    if (selected !== null) {
+      // follow the chosen capture path step by step, or a quiet move
+      const candidates = moves.filter((m) => m.from === selected && m.path.slice(1, stepPath.length + 2).join() === [...stepPath, i].join());
+      if (candidates.length) {
+        const done = candidates.find((m) => m.path.length === stepPath.length + 2);
+        if (done && candidates.length === 1) { applyMove(done, turn); return; }
+        if (done && !candidates.some((m) => m.path.length > stepPath.length + 2)) { applyMove(done, turn); return; }
+        setStepPath([...stepPath, i]); sfx.click(); return;
+      }
+    }
+    if (owner(board[i]) === turn && moves.some((m) => m.from === i)) { setSelected(i); setStepPath([]); sfx.click(); }
+    else if (moves.some((m) => m.captured.length)) setMessage('A capture is compulsory — pick a highlighted piece and take the maximum.');
+  };
+  useKeys((e) => {
+    const r = Math.floor(cursor / N), c = cursor % N;
+    if (e.key === 'ArrowUp') setCursor(idx(Math.max(0, r - 1), c));
+    else if (e.key === 'ArrowDown') setCursor(idx(Math.min(9, r + 1), c));
+    else if (e.key === 'ArrowLeft') setCursor(idx(r, Math.max(0, c - 1)));
+    else if (e.key === 'ArrowRight') setCursor(idx(r, Math.min(9, c + 1)));
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clickSquare(cursor); }
+  }, [cursor, board, turn, selected, stepPath, paused, twoPlayer]);
+
+  const restart = () => { setBoard(initial()); setTurn(1); setSelected(null); setStepPath([]); setPaused(false); setMessage('Your move. Captures are compulsory — maximum capture required.'); };
+  const targets = selected === null ? [] : moves.filter((m) => m.from === selected && m.path.slice(1, stepPath.length + 1).join() === stepPath.join()).map((m) => m.path[stepPath.length + 1]);
+  const movable = new Set(moves.map((m) => m.from));
+
+  return (
+    <div data-testid="draughts-board" data-turn={turn} data-winner={winner} data-you={counts[0]} data-cpu={counts[1]}>
+      <Hud items={[['Score', score], ['Best', best], ['You', counts[0]], [twoPlayer ? 'Player 2' : 'CPU', counts[1]]]}>
+        <button type="button" className="btn-secondary !px-3 !py-1.5" onClick={() => setPaused((p) => !p)} aria-label={paused ? 'Resume' : 'Pause'}>{paused ? <Play size={15} /> : <Pause size={15} />}</button>
+        <button type="button" className="btn-secondary !px-3 !py-1.5" onClick={restart}><RotateCcw size={15} /> Restart</button>
+      </Hud>
+      <div className="mb-3 flex flex-wrap gap-2">
+        {['Easy', 'Medium', 'Hard'].map((n, i) => (
+          <button key={n} type="button" onClick={() => { setDiff(i); setTwoPlayer(false); }} className={!twoPlayer && diff === i ? 'btn-primary !px-4 !py-1.5' : 'btn-secondary !px-4 !py-1.5'}>{n}</button>
+        ))}
+        <button type="button" onClick={() => setTwoPlayer(true)} className={twoPlayer ? 'btn-primary !px-4 !py-1.5' : 'btn-secondary !px-4 !py-1.5'}>2 Players</button>
+      </div>
+      <p className="mb-3 rounded-xl bg-violet-50 px-4 py-2 text-sm font-semibold dark:bg-violet-900/30" role="status">
+        {winner ? (winner === 1 ? '🏆 You win — the CPU has no move left!' : twoPlayer ? 'Player 2 wins!' : 'CPU wins — no legal move left.') : paused ? 'Paused.' : `${turn === 1 ? 'Your' : twoPlayer ? "Player 2's" : "CPU's"} turn. ${message}`}
+      </p>
+      <div className="mx-auto grid w-full max-w-[520px] grid-cols-10 overflow-hidden rounded-xl border-4 border-amber-900 shadow-lg" role="grid" aria-label="Draughts board">
+        {board.map((p, i) => {
+          const r = Math.floor(i / N), c = i % N;
+          const dark = (r + c) % 2 === 1;
+          const isTarget = targets.includes(i);
+          const isPath = stepPath.includes(i) || selected === i;
+          return (
+            <button key={i} type="button" onClick={() => clickSquare(i)} data-owner={owner(p)}
+              aria-label={`Square ${r + 1},${c + 1}${p ? ` ${owner(p) === 1 ? 'your' : 'opponent'} ${isKing(p) ? 'king' : 'piece'}` : ''}`}
+              className={`relative aspect-square ${dark ? 'bg-amber-700' : 'bg-amber-100'} ${isPath ? 'ring-4 ring-inset ring-emerald-400' : ''} ${cursor === i ? 'outline outline-2 outline-violet-500' : ''}`}>
+              {isTarget && <span className="absolute inset-0 m-auto h-3 w-3 rounded-full bg-emerald-400/90" />}
+              {p !== 0 && (
+                <span className={`absolute inset-[7%] grid place-items-center rounded-full border-2 text-[clamp(10px,3vw,18px)] font-black shadow ${owner(p) === 1 ? 'border-red-200 bg-gradient-to-br from-red-400 to-red-700 text-white' : 'border-neutral-500 bg-gradient-to-br from-neutral-600 to-neutral-900 text-white'} ${humanTurn && movable.has(i) && owner(p) === turn ? 'ring-2 ring-yellow-300' : ''}`}>
+                  {isKing(p) ? '♛' : ''}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-3 text-center text-sm opacity-70">Men capture forwards <b>and</b> backwards · kings fly any distance · maximum capture is compulsory · promotion only when you end on the last rank.</p>
+    </div>
+  );
+}
