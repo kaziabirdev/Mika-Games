@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Mika Games — free browser games, no downloads, no sign-up, no ads. Play Snake, 2048, Sudoku, Block Stack and more instantly." />
+    <meta name="theme-color" content="#7c3aed" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Mika Games" />
+    <meta property="og:title" content="Mika Games — Free Browser Games" />
+    <meta property="og:description" content="Free games that run 100% in your browser — no downloads, no sign-up, no ads." />
+    <meta property="og:url" content="https://kaziabirdev.github.io/Mika-Games/" />
+    <meta property="og:image" content="https://kaziabirdev.github.io/Mika-Games/og-image.svg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://kaziabirdev.github.io/Mika-Games/og-image.svg" />
+    <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
+    <script>
+      try {
+        var t = JSON.parse(localStorage.getItem('mika-games:theme') || '"system"');
+        if (t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches))
+          document.documentElement.classList.add('dark');
+      } catch (e) {}
+    </script>
+    <title>Mika Games — Free Browser Games, No Downloads</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
