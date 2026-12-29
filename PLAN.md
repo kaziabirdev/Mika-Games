@@ -1808,3 +1808,17 @@ Not tested: live site (unpublished), real-device touch
 Run/Chase H.Q. course finish + arrest, TMNT/Sunset boss clear,
 Tasukuea 10x10 solve, Faro full match, Breakdancing full
 battle) — deep sessions played, endings reasoned.
+
+## 3D Premium Redesign (2026-12-29, boss order, LOCAL ONLY — not published)
+Research docs/3D-RESEARCH.md; plan revised 5 times docs/3D-PLAN.md before building;
+worker Antigravity (gemini-helium-high), manager-verified each task T1-T6, notes
+docs/NOTES-3D.md. Stack installed: three 0.188.0 (lazy hero chunk gzip 195.81 kB),
+lenis 1.3.32, @types/three 0.188.0 + @material-symbols/svg-400 0.51.0 (dev).
+R3F/drei/postprocessing/GSAP/Motion/Spline/template-copy rejected with reasons
+(React 18, taste gate, licence, bundle). Material Symbols inline SVG everywhere
+(lucide removed, 502 files repointed, NOTICE.md). 500 transparent procedural SVG
+game icons (815 kB total) + docs/FLOW-ICON-PROMPTS.md (500 Flow prompts; Flow-made
+count honestly 0). Hero: one calm glossy WebGL scene, pause/degrade/reduced-motion
+fallback. Tilt cards, Lenis (fine-pointer only), incremental 60-card grid, SW v2.
+Discovery tags + buymeacoffee.com/mika_ai unchanged. 500 games, sitemap 511.
+Awaiting boss screenshot approval before any publish/push.
