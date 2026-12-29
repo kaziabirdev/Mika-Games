@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Dices, Pause, Play, RotateCcw, Undo2 } from 'lucide-react';
+import { Dices, Pause, Play, RotateCcw, Undo2 } from '../components/icons';
 import { Hud } from '../components/GameShell';
 import { beep, sfx, useHighScore, useKeys } from '../lib/game';
 

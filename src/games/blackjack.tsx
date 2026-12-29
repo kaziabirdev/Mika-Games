@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Coins, Hand, Plus, RotateCcw } from 'lucide-react';
+import { Coins, Hand, Plus, RotateCcw } from '../components/icons';
 import { Hud } from '../components/GameShell';
 import { sfx, useHighScore } from '../lib/game';
 

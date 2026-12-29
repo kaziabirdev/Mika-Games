@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Lightbulb, RotateCcw, Undo2, Wand2 } from 'lucide-react';
+import { Lightbulb, RotateCcw, Undo2, Wand2 } from '../components/icons';
 import { Hud } from '../components/GameShell';
 import { sfx, useHighScore, useKeys } from '../lib/game';
 
