@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Flag, Pause, Play, RotateCcw, Shovel } from 'lucide-react';
+import { Flag, Pause, Play, RotateCcw, Shovel } from '../components/icons';
 import { Hud } from '../components/GameShell';
 import { sfx, useHighScore } from '../lib/game';
 

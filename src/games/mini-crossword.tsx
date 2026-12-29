@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, Eraser, Eye, Lightbulb, Pause, Play, RotateCcw } from 'lucide-react';
+import { CheckCircle2, Eraser, Eye, Lightbulb, Pause, Play, RotateCcw } from '../components/icons';
 import { Hud } from '../components/GameShell';
 import { sfx, useHighScore } from '../lib/game';
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bomb, Flag, RotateCcw, Timer } from 'lucide-react';
+import { Bomb, Flag, RotateCcw, Timer } from '../components/icons';
 import { Hud } from '../components/GameShell';
 import { sfx, useHighScore } from '../lib/game';
 
