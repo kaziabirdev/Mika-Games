@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Eraser, Lightbulb, Pencil, RotateCcw } from 'lucide-react';
+import { Eraser, Lightbulb, Pencil, RotateCcw } from '../components/icons';
 import { Hud } from '../components/GameShell';
 import { sfx, useHighScore } from '../lib/game';
 
@@ -134,56 +134,60 @@ export default function Sudoku() {
         <button type="button" className="btn-secondary" onClick={hint} disabled={hints <= 0}><Lightbulb size={16} /> Hint ({hints})</button>
         <button type="button" className="btn-primary" onClick={() => newGame()}><RotateCcw size={16} /> New game</button>
       </Hud>
-      <div className="mb-4 flex flex-wrap justify-center gap-2" role="group" aria-label="Difficulty">
-        {(Object.keys(LEVELS) as LevelName[]).map((lv) => (
-          <button key={lv} type="button" aria-pressed={level === lv} onClick={() => newGame(lv)} className={`chip ${level === lv ? 'chip-active' : ''}`}>{lv}</button>
-        ))}
-      </div>
-      <div className="relative mx-auto w-full max-w-[470px]">
-        <div className="grid grid-cols-9 overflow-hidden rounded-2xl border-2 border-neutral-700 dark:border-neutral-300" role="grid" aria-label="Sudoku board">
-          {entries.map((v, i) => {
-            const x = i % 9, y = Math.floor(i / 9);
-            const given = game.puzzle[i] !== 0;
-            const wrong = v !== 0 && v !== game.solution[i];
-            const same = selected !== null && v !== 0 && entries[selected] === v;
-            const peer = selected !== null && (x === selected % 9 || y === Math.floor(selected / 9) ||
-              (Math.floor(x / 3) === Math.floor((selected % 9) / 3) && Math.floor(y / 3) === Math.floor(Math.floor(selected / 9) / 3)));
-            return (
-              <button key={i} type="button" data-cell={given ? 'given' : v ? 'filled' : 'empty'}
-                aria-label={`Row ${y + 1} column ${x + 1}${v ? ` value ${v}` : ' empty'}`}
-                onClick={() => setSelected(i)}
-                className={`relative grid aspect-square place-items-center text-lg font-bold sm:text-xl
-                  ${x % 3 === 2 && x !== 8 ? 'border-r-2 border-r-neutral-700 dark:border-r-neutral-300' : 'border-r border-r-neutral-300 dark:border-r-neutral-700'}
-                  ${y % 3 === 2 && y !== 8 ? 'border-b-2 border-b-neutral-700 dark:border-b-neutral-300' : 'border-b border-b-neutral-300 dark:border-b-neutral-700'}
-                  ${selected === i ? 'bg-violet-300 dark:bg-violet-700' : same ? 'bg-violet-200 dark:bg-violet-900' : peer ? 'bg-violet-50 dark:bg-neutral-800' : 'bg-white dark:bg-neutral-900'}
-                  ${wrong ? 'text-red-500' : given ? 'text-neutral-900 dark:text-white' : 'text-violet-600 dark:text-violet-300'}`}>
-                {v || (notes[i].size ? (
-                  <span className="grid grid-cols-3 text-[9px] font-semibold leading-tight text-neutral-500">
-                    {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => <span key={n} className="w-3 text-center">{notes[i].has(n) ? n : ''}</span>)}
-                  </span>
-                ) : '')}
-              </button>
-            );
-          })}
-        </div>
-        {over && (
-          <div className="absolute inset-0 grid place-items-center rounded-2xl bg-black/50 text-center text-white">
-            <div>
-              <p className="text-3xl font-black">{won ? '🎉 Puzzle solved!' : 'Game over — 3 mistakes'}</p>
-              <p className="mt-1 opacity-85">{level} · {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</p>
-              <button type="button" className="btn-primary mt-4" onClick={() => newGame()}><RotateCcw size={16} /> New game</button>
-            </div>
+      <div className="sudoku-layout">
+        <div className="sudoku-board-wrap relative mx-auto w-full max-w-[470px]">
+          <div className="grid grid-cols-9 overflow-hidden rounded-2xl border-2 border-neutral-700 dark:border-neutral-300" role="grid" aria-label="Sudoku board">
+            {entries.map((v, i) => {
+              const x = i % 9, y = Math.floor(i / 9);
+              const given = game.puzzle[i] !== 0;
+              const wrong = v !== 0 && v !== game.solution[i];
+              const same = selected !== null && v !== 0 && entries[selected] === v;
+              const peer = selected !== null && (x === selected % 9 || y === Math.floor(selected / 9) ||
+                (Math.floor(x / 3) === Math.floor((selected % 9) / 3) && Math.floor(y / 3) === Math.floor(Math.floor(selected / 9) / 3)));
+              return (
+                <button key={i} type="button" data-cell={given ? 'given' : v ? 'filled' : 'empty'}
+                  aria-label={`Row ${y + 1} column ${x + 1}${v ? ` value ${v}` : ' empty'}`}
+                  onClick={() => setSelected(i)}
+                  className={`relative grid aspect-square place-items-center text-lg font-bold sm:text-xl
+                    ${x % 3 === 2 && x !== 8 ? 'border-r-2 border-r-neutral-700 dark:border-r-neutral-300' : 'border-r border-r-neutral-300 dark:border-r-neutral-700'}
+                    ${y % 3 === 2 && y !== 8 ? 'border-b-2 border-b-neutral-700 dark:border-b-neutral-300' : 'border-b border-b-neutral-300 dark:border-b-neutral-700'}
+                    ${selected === i ? 'bg-violet-300 dark:bg-violet-700' : same ? 'bg-violet-200 dark:bg-violet-900' : peer ? 'bg-violet-50 dark:bg-neutral-800' : 'bg-white dark:bg-neutral-900'}
+                    ${wrong ? 'text-red-500' : given ? 'text-neutral-900 dark:text-white' : 'text-violet-600 dark:text-violet-300'}`}>
+                  {v || (notes[i].size ? (
+                    <span className="grid grid-cols-3 text-[9px] font-semibold leading-tight text-neutral-500">
+                      {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => <span key={n} className="w-3 text-center">{notes[i].has(n) ? n : ''}</span>)}
+                    </span>
+                  ) : '')}
+                </button>
+              );
+            })}
           </div>
-        )}
-      </div>
-      <div className="mx-auto mt-4 grid max-w-[470px] grid-cols-5 gap-2" aria-label="Number pad">
-        {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
-          <button key={n} type="button" aria-label={String(n)} onClick={() => place(n)} disabled={remaining[n] >= 9}
-            className="btn-secondary relative !px-0 !py-3 text-lg font-black disabled:opacity-30">
-            {n}<span className="absolute right-1.5 top-1 text-[10px] font-semibold opacity-50">{9 - remaining[n]}</span>
-          </button>
-        ))}
-        <button type="button" aria-label="Erase" onClick={() => place(0)} className="btn-secondary !px-0 !py-3"><Eraser size={18} /></button>
+          {over && (
+            <div className="absolute inset-0 grid place-items-center rounded-2xl bg-black/50 text-center text-white">
+              <div>
+                <p className="text-3xl font-black">{won ? '🎉 Puzzle solved!' : 'Game over — 3 mistakes'}</p>
+                <p className="mt-1 opacity-85">{level} · {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</p>
+                <button type="button" className="btn-primary mt-4" onClick={() => newGame()}><RotateCcw size={16} /> New game</button>
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="sudoku-side">
+          <div className="sudoku-diff mt-3 flex flex-wrap justify-center gap-1.5" role="group" aria-label="Difficulty">
+            {(Object.keys(LEVELS) as LevelName[]).map((lv) => (
+              <button key={lv} type="button" aria-pressed={level === lv} onClick={() => newGame(lv)} className={`chip !px-3 !py-1 !text-xs ${level === lv ? 'chip-active' : ''}`}>{lv}</button>
+            ))}
+          </div>
+          <div className="sudoku-pad mx-auto mt-2.5 grid max-w-[470px] grid-cols-5 gap-1.5" aria-label="Number pad">
+            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+              <button key={n} type="button" aria-label={String(n)} onClick={() => place(n)} disabled={remaining[n] >= 9}
+                className="btn-secondary relative !px-0 !py-2 text-base font-black disabled:opacity-30 sm:!py-2.5 sm:text-lg">
+                {n}<span className="absolute right-1.5 top-0.5 text-[10px] font-semibold opacity-50">{9 - remaining[n]}</span>
+              </button>
+            ))}
+            <button type="button" aria-label="Erase" onClick={() => place(0)} className="btn-secondary !px-0 !py-2 sm:!py-2.5"><Eraser size={18} /></button>
+          </div>
+        </div>
       </div>
     </div>
   );

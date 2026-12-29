@@ -1,6 +1,6 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 
-export interface Category { slug: string; name: string; description: string; emoji: string; gradient: string; }
+export interface Category { slug: string; name: string; description: string; emoji: string; icon: string; gradient: string; }
 export interface GameMeta {
   slug: string; name: string; category: string; description: string;
   emoji: string; gradient: string; controls: string; howTo: string[];
@@ -8,12 +8,12 @@ export interface GameMeta {
 }
 
 export const CATEGORIES: Category[] = [
-  { slug: 'arcade', name: 'Arcade', description: 'Fast reflexes, high scores, one more try.', emoji: '🕹️', gradient: 'from-pink-500 to-rose-500' },
-  { slug: 'puzzle', name: 'Puzzle', description: 'Logic, numbers and brain-teasing challenges.', emoji: '🧩', gradient: 'from-violet-500 to-purple-600' },
-  { slug: 'board-card', name: 'Board & Card', description: 'Classic board games vs computer or a friend.', emoji: '♟️', gradient: 'from-amber-500 to-orange-600' },
-  { slug: 'classic', name: 'Classic', description: 'Timeless favourites, rebuilt for the browser.', emoji: '👾', gradient: 'from-emerald-500 to-teal-600' },
-  { slug: 'sports', name: 'Sports', description: 'Football, archery, air hockey and more — aim, shoot, score.', emoji: '⚽', gradient: 'from-lime-500 to-green-600' },
-  { slug: 'action', name: 'Action', description: 'Shoot, race, jump and defend — pure adrenaline.', emoji: '🚀', gradient: 'from-red-500 to-orange-500' },
+  { slug: 'arcade', name: 'Arcade', description: 'Fast reflexes, high scores, one more try.', emoji: '🕹️', icon: 'sports_esports', gradient: 'from-pink-500 to-rose-500' },
+  { slug: 'puzzle', name: 'Puzzle', description: 'Logic, numbers and brain-teasing challenges.', emoji: '🧩', icon: 'extension', gradient: 'from-violet-500 to-purple-600' },
+  { slug: 'board-card', name: 'Board & Card', description: 'Classic board games vs computer or a friend.', emoji: '♟️', icon: 'chess', gradient: 'from-amber-500 to-orange-600' },
+  { slug: 'classic', name: 'Classic', description: 'Timeless favourites, rebuilt for the browser.', emoji: '👾', icon: 'joystick', gradient: 'from-emerald-500 to-teal-600' },
+  { slug: 'sports', name: 'Sports', description: 'Football, archery, air hockey and more — aim, shoot, score.', emoji: '⚽', icon: 'sports_soccer', gradient: 'from-lime-500 to-green-600' },
+  { slug: 'action', name: 'Action', description: 'Shoot, race, jump and defend — pure adrenaline.', emoji: '🚀', icon: 'rocket_launch', gradient: 'from-red-500 to-orange-500' },
 ];
 
 const g = (slug: string, name: string, category: string, description: string, emoji: string, gradient: string, controls: string, howTo: string[]): GameMeta => ({

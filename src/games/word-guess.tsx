@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Delete, RotateCcw } from 'lucide-react';
+import { Delete, RotateCcw } from '../components/icons';
 import { Hud } from '../components/GameShell';
 import { sfx, useHighScore, useKeys } from '../lib/game';
 

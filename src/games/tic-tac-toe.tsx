@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { RotateCcw, Users, Bot } from 'lucide-react';
+import { RotateCcw, Users, Bot } from '../components/icons';
 import { Hud } from '../components/GameShell';
 import { sfx } from '../lib/game';
 
