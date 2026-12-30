@@ -31,8 +31,18 @@ export default function Snake() {
     ctx.fillStyle = dark ? '#166534' : '#bbf7d0';
     for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) if ((x + y) % 2 === 0) ctx.fillRect(x * cell, y * cell, cell, cell);
     const { snake, food } = state.current;
-    ctx.font = `${cell * 0.95}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('🍎', (food.x + 0.5) * cell, (food.y + 0.55) * cell);
+    // Vector apple drawn fully inside its cell — an emoji glyph is taller than
+    // its font size and clipped at the board edge when food spawned in row 0.
+    const ax = (food.x + 0.5) * cell, ay = (food.y + 0.56) * cell, ar = cell * 0.34;
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath(); ctx.arc(ax - ar * 0.42, ay, ar * 0.78, 0, 7); ctx.arc(ax + ar * 0.42, ay, ar * 0.78, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(ax, ay + ar * 0.28, ar * 0.82, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#92400e'; ctx.lineWidth = Math.max(1.5, cell * 0.07); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(ax, ay - ar * 0.55); ctx.quadraticCurveTo(ax + ar * 0.12, ay - ar * 1.05, ax + ar * 0.34, ay - ar * 1.18); ctx.stroke();
+    ctx.fillStyle = '#22c55e';
+    ctx.beginPath(); ctx.ellipse(ax + ar * 0.52, ay - ar * 1.02, ar * 0.42, ar * 0.2, -0.5, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.beginPath(); ctx.ellipse(ax - ar * 0.38, ay - ar * 0.3, ar * 0.2, ar * 0.34, 0.5, 0, 7); ctx.fill();
     snake.forEach((s, i) => {
       const t = i / Math.max(1, snake.length);
       ctx.fillStyle = i === 0 ? '#16a34a' : `rgb(${34 + t * 60},${197 - t * 60},94)`;
